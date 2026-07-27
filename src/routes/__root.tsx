@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
-  Outlet, Link, createRootRouteWithContext, useRouter,
+  Outlet, Link, createRootRouteWithContext, useRouter, useRouterState,
   HeadContent, Scripts,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
@@ -11,6 +11,7 @@ import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
 import { AppTopbar } from "@/components/app-topbar";
 import { Toaster } from "@/components/ui/sonner";
+import { useAuth } from "@/lib/auth-store";
 
 function NotFoundComponent() {
   return (
@@ -47,7 +48,7 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   );
 }
 
-export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(  {
   head: () => ({
     meta: [
       { charSet: "utf-8" },
@@ -84,6 +85,28 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const [user] = useAuth();
+  const router = useRouter();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+
+  // If not logged in and not on login page, redirect to login
+  useEffect(() => {
+    if (!user && pathname !== "/login") {
+      router.navigate({ to: "/login" });
+    }
+  }, [user, pathname, router]);
+
+  // Show login page without the shell (no sidebar/topbar)
+  if (pathname === "/login" || !user) {
+    return (
+      <QueryClientProvider client={queryClient}>
+        <Outlet />
+        <Toaster richColors position="top-right" />
+      </QueryClientProvider>
+    );
+  }
+
+  // Authenticated layout with sidebar and topbar
   return (
     <QueryClientProvider client={queryClient}>
       <SidebarProvider>

@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import type { Role } from "./mock-data";
+import type { Role } from "./types";
 
 let currentRole: Role = "admin";
 const listeners = new Set<() => void>();

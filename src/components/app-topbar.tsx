@@ -4,17 +4,17 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
   DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Badge } from "@/components/ui/badge";
-import { Bell, Search, Moon, Sun, ChevronDown, UserRound, Shield, Wallet } from "lucide-react";
+import { Search, Moon, Sun, ChevronDown, UserRound, Shield, Wallet, LogOut } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useEffect, useState } from "react";
 import { useRole } from "@/lib/role-store";
-import { NOTIFICATIONS } from "@/lib/mock-data";
+import { useAuth, logout } from "@/lib/auth-store";
 import { useNavigate } from "@tanstack/react-router";
 
 export function AppTopbar() {
   const [role, setRole] = useRole();
+  const [user] = useAuth();
   const navigate = useNavigate();
   const [dark, setDark] = useState(false);
 
@@ -24,6 +24,11 @@ export function AppTopbar() {
 
   const roleLabel = { admin: "Administrator", accountant: "Accountant", parent: "Parent" }[role];
   const RoleIcon = role === "parent" ? UserRound : role === "accountant" ? Wallet : Shield;
+
+  const handleLogout = () => {
+    logout();
+    navigate({ to: "/login" });
+  };
 
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border/60 bg-background/60 px-3 backdrop-blur-xl sm:px-6">
@@ -38,41 +43,16 @@ export function AppTopbar() {
           {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
         </Button>
 
-        <Popover>
-          <PopoverTrigger asChild>
-            <Button variant="ghost" size="icon" className="relative" aria-label="Notifications">
-              <Bell className="h-4 w-4" />
-              <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-destructive" />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent align="end" className="w-96 p-0">
-            <div className="border-b p-3 font-semibold">Notifications</div>
-            <div className="max-h-96 overflow-auto">
-              {NOTIFICATIONS.map(n => (
-                <div key={n.id} className="border-b px-4 py-3 last:border-0 hover:bg-muted/40">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <div className="text-sm font-medium">{n.title}</div>
-                      <div className="text-xs text-muted-foreground">{n.desc}</div>
-                    </div>
-                    <span className="whitespace-nowrap text-[10px] text-muted-foreground">{n.time}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </PopoverContent>
-        </Popover>
-
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" className="glass-soft gap-2">
               <RoleIcon className="h-4 w-4 text-primary" />
-              <span className="hidden text-sm sm:inline">{roleLabel}</span>
+              <span className="hidden text-sm sm:inline">{user?.name || roleLabel}</span>
               <ChevronDown className="h-3.5 w-3.5 opacity-60" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56">
-            <DropdownMenuLabel>Switch role (demo)</DropdownMenuLabel>
+            <DropdownMenuLabel>Switch role</DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => { setRole("admin"); navigate({ to: "/" }); }}>
               <Shield className="mr-2 h-4 w-4" /> Administrator
@@ -85,6 +65,10 @@ export function AppTopbar() {
             <DropdownMenuItem onClick={() => { setRole("parent"); navigate({ to: "/parent" }); }}>
               <UserRound className="mr-2 h-4 w-4" /> Parent
               {role === "parent" && <Badge variant="secondary" className="ml-auto">Active</Badge>}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={handleLogout} className="text-destructive">
+              <LogOut className="mr-2 h-4 w-4" /> Sign Out
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
